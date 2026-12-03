@@ -74,11 +74,11 @@ function render(){
 function setup(){$('app').innerHTML=`<h1>Připojení</h1><div class="card"><input id="u" placeholder="Supabase URL (https://xxx.supabase.co)"><input id="k" placeholder="anon public klíč"><input id="s" placeholder="Tajné heslo (z SQL)"><div class="seg"><button id="wm" class="on" onclick="this.className='on';wg.className=''">Já</button><button id="wg" onclick="this.className='on';wm.className=''">Přítelkyně</button></div><button class="btn" onclick="C={url:u.value.trim().replace(/\\/$/,''),key:k.value.trim(),secret:s.value.trim(),who:wm.className?'me':'gf'};localStorage.c=JSON.stringify(C);load()">Uložit</button></div>`;$('nav').innerHTML=''}
 function openS(id){ed=id?{...T.find(t=>t.id==id)}:{type:'expense',who:C.who,date:new Date().toISOString().slice(0,10),status:'done',category:null};sheet()}
 function sheet(){const e=ed,inbox=e.status==='inbox';
- $('sb').innerHTML=`<div class="seg"><button class="${e.type!=='income'?'on':''}" onclick="ed.type='expense';sv()">Výdaj</button><button class="${e.type==='income'?'on':''}" onclick="ed.type='income';ed.category='Příjem';sv()">Příjem</button></div>
+ $('sb').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:20px">${e.id?'Upravit':'Nová transakce'}</b><button onclick="closeS()" style="border:0;background:var(--ln);color:var(--tx);border-radius:99px;padding:8px 16px;font-size:16px">Zavřít</button></div><div class="seg"><button class="${e.type!=='income'?'on':''}" onclick="ed.type='expense';sv()">Výdaj</button><button class="${e.type==='income'?'on':''}" onclick="ed.type='income';ed.category='Příjem';sv()">Příjem</button></div>
  <input id="a" type="number" step="0.01" inputmode="decimal" placeholder="Částka €" value="${e.amount??''}"><input id="m" placeholder="Obchodník / název" value="${E(e.merchant)}"><input id="n" placeholder="Poznámka" value="${E(e.note)}"><input id="d" type="date" value="${e.date}">
  <div class="seg">${['me','gf'].map(w=>`<button class="${e.who===w?'on':''}" onclick="ed.who='${w}';sv()">${W[w]}</button>`).join('')}</div>
  ${e.type!=='income'?`<div class="mu">${inbox?'Klepnutím na kategorii uložíte':'Kategorie'}</div><div class="chips">${cats().filter(c=>c!=='Příjem').map(c=>`<button class="chip ${e.category===c?'on':''}" data-c="${E(c)}" onclick="pick(this.dataset.c)">${ico(c)} ${E(c)}</button>`).join('')}<button class="chip" onclick="nc()">＋ Vlastní</button></div>`:''}
- <button class="btn" onclick="save()">Uložit</button>${e.id?'<button class="btn d" onclick="del()">Smazat</button>':''}`;$('sheet').classList.add('on')}
+ <button class="btn" onclick="save()">Uložit</button>${e.id?'<button class="btn d" onclick="del()">Smazat</button>':''}`;if(!$('sheet').classList.contains('on'))history.pushState({s:1},'');$('sheet').classList.add('on')}
 function sv(){rd();sheet()}function rd(){ed.amount=parseFloat(a.value)||ed.amount;ed.merchant=m.value;ed.note=n.value;ed.date=d.value}
 function pick(c){rd();ed.category=c;if(ed.status==='inbox')save();else sheet()}
 function nc(){const c=prompt('Název kategorie:');if(c){localStorage.cc=JSON.stringify([...extra(),c.trim()]);rd();ed.category=c.trim();if(ed.status==='inbox')save();else sheet()}}
@@ -86,7 +86,8 @@ async function save(){rd();if(!ed.amount)return alert('Zadejte částku');if(ed.
  const b={amount:Math.abs(ed.amount),type:ed.type,who:ed.who,category:ed.category,merchant:ed.merchant,note:ed.note,date:ed.date,status:'done'};
  try{await api(ed.id?'?id=eq.'+ed.id:'',{method:ed.id?'PATCH':'POST',body:JSON.stringify(b)});closeS();load()}catch(e){alert(e.message)}}
 async function del(){if(confirm('Smazat?')){await api('?id=eq.'+ed.id,{method:'DELETE'});closeS();load()}}
-function closeS(){$('sheet').classList.remove('on')}
+function closeS(){if($('sheet').classList.contains('on')){$('sheet').classList.remove('on');if(history.state&&history.state.s)history.back()}}
+addEventListener('popstate',()=>$('sheet').classList.remove('on'));
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 document.addEventListener('visibilitychange',()=>!document.hidden&&load());setInterval(()=>!document.hidden&&!$('sheet').classList.contains('on')&&load(),30000);
 C?load():setup();
