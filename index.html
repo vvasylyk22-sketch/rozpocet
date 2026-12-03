@@ -36,7 +36,7 @@ nav button{background:none;border:0;color:var(--mu);font-size:11px;display:flex;
 input,select{width:100%;font-size:17px;padding:12px;border-radius:12px;border:0;background:var(--card);color:var(--tx);margin:4px 0;-webkit-appearance:none}
 .chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
 .chip{border:2px solid transparent;background:var(--card);color:var(--tx);border-radius:12px;padding:10px 8px;font-size:14px;display:flex;align-items:center;gap:8px;justify-content:center}.chip.on{border-color:var(--ac)}
-.btn{display:block;text-align:center;width:100%;padding:14px;border:0;border-radius:12px;background:var(--ac);color:#fff;font-size:17px;font-weight:600;margin-top:8px}.btn.d{background:none;color:var(--rd)}.btn.g{background:var(--ln);color:var(--tx)}
+.chip svg{width:20px;height:20px;flex:none}svg{flex:none}body.lock{position:fixed;left:0;right:0;overflow:hidden}#sb{overscroll-behavior:contain}.btn{display:block;text-align:center;width:100%;padding:14px;border:0;border-radius:12px;background:var(--ac);color:#fff;font-size:17px;font-weight:600;margin-top:8px}.btn.d{background:none;color:var(--rd)}.btn.g{background:var(--ln);color:var(--tx)}
 .kv{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--ln)}.kv:last-child{border:0}
 </style></head><body><main id="app"></main>
 <button class="fab" onclick="ed1()">+</button><nav id="nav"></nav><div id="sheet" onclick="if(event.target===this)closeS()"><div id="sb"></div></div>
@@ -93,9 +93,10 @@ function pigH(){open('Pokladnička',`<div class="card hero" style="text-align:ce
 async function pigD(id){if(confirm('Smazat pohyb?')){await api('piggy','?id=eq.'+id,{method:'DELETE'});await load();pigH()}}
 function sh(d){const[y,m]=mon.split('-').map(Number);mon=ym(new Date(y,m-1+d,1));render()}
 function setup(){$('app').innerHTML=`<h1>Připojení</h1><div class="card"><input id="u" placeholder="Supabase URL (https://xxx.supabase.co)"><input id="k" placeholder="anon public klíč"><input id="s" placeholder="Tajné heslo"><div class="seg"><button id="wm" class="on" onclick="this.className='on';wg.className=''">Já</button><button id="wg" onclick="this.className='on';wm.className=''">Přítelkyně</button></div><button class="btn" onclick="C={url:u.value.trim().split('/').slice(0,3).join('/'),key:k.value.trim(),secret:s.value.trim(),who:wm.className?'me':'gf'};localStorage.c=JSON.stringify(C);load()">Uložit</button></div>`;$('nav').innerHTML=''}
-function open(title,body){$('sb').innerHTML=`<div class="hd" id="hd"><i class="grab"></i><div class="hdr"><b>${title}</b><button class="x" onclick="closeS()">Zavřít</button></div></div>${body}`;if(!$('sheet').classList.contains('on'))history.pushState({s:1},'');$('sheet').classList.add('on');$('sb').scrollTop=0}
-function closeS(){if($('sheet').classList.contains('on')){$('sheet').classList.remove('on');$('sb').style.transform='';if(history.state&&history.state.s)history.back()}}
-addEventListener('popstate',()=>$('sheet').classList.remove('on'));
+function open(title,body){$('sb').innerHTML=`<div class="hd" id="hd"><i class="grab"></i><div class="hdr"><b>${title}</b><button class="x" onclick="closeS()">Zavřít</button></div></div>${body}`;if(!$('sheet').classList.contains('on')){history.pushState({s:1},'');lockY=scrollY;document.body.style.top=-lockY+'px';document.body.classList.add('lock')}$('sheet').classList.add('on');$('sb').scrollTop=0}
+let lockY=0;function unlock(){if(document.body.classList.contains('lock')){document.body.classList.remove('lock');document.body.style.top='';scrollTo(0,lockY)}}
+function closeS(){if($('sheet').classList.contains('on')){$('sheet').classList.remove('on');unlock();$('sb').style.transform='';if(history.state&&history.state.s)history.back()}}
+addEventListener('popstate',()=>{$('sheet').classList.remove('on');unlock()});
 let dy0=null;document.addEventListener('touchstart',e=>{if(e.target.closest('#hd'))dy0=e.touches[0].clientY},{passive:true});
 document.addEventListener('touchmove',e=>{if(dy0!==null){const d=Math.max(0,e.touches[0].clientY-dy0);$('sb').style.transition='none';$('sb').style.transform=`translateY(${d}px)`}},{passive:true});
 document.addEventListener('touchend',e=>{if(dy0!==null){const d=e.changedTouches[0].clientY-dy0;dy0=null;$('sb').style.transition='';if(d>90)closeS();else $('sb').style.transform=''}});
